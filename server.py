@@ -12,7 +12,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 PORT = int(os.environ.get("PORT", 8000))
-SEP = "\x1f"  # unit separator: safe to split on, never appears in song titles
+SEP = "\x1f"
+# Pages allowed to ask what's playing: your GitHub Pages site (and this server itself).
+# Any other website gets no CORS header, so the browser won't let it read your song.
+ALLOWED_ORIGINS = {"https://aduan48.github.io"}  # unit separator: safe to split on, never appears in song titles
 
 # One script per app. Only run for an app that is already running, so we never launch it,
 # and never name an app that isn't installed (AppleScript would pop up a "Where is it?" dialog).
@@ -68,11 +71,27 @@ def now_playing():
 
 
 class Handler(SimpleHTTPRequestHandler):
+    def allow_origin(self):
+        """CORS headers for the GitHub Pages copy of the visualizer, so it can show the song too."""
+        origin = self.headers.get("Origin")
+        if origin in ALLOWED_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+            # Chrome asks before a public https site may talk to a server on this machine.
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+
+    def do_OPTIONS(self):  # Chrome's preflight before a public site talks to localhost
+        self.send_response(204)
+        self.allow_origin()
+        self.send_header("Access-Control-Allow-Methods", "GET")
+        self.end_headers()
+
     def do_GET(self):
         if self.path != "/nowplaying":
             return super().do_GET()
         body = json.dumps(now_playing()).encode()
         self.send_response(200)
+        self.allow_origin()
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()

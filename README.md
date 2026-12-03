@@ -46,6 +46,7 @@ Browsers can't listen to system audio without your permission, so there are two 
 
 - **Clock** (top left): time and date.
 - **Song** (top right): title, artist, album, artwork and a progress bar for whatever the **Spotify** or **Apple Music** app is playing. `server.py` asks macOS directly (AppleScript), so there's no API key and nothing is sent anywhere. The only exception is an artwork lookup on Apple's public iTunes Search for Apple Music tracks. The first time, macOS asks whether Terminal may control Spotify/Music: click OK. When a new song starts, its title fades in at the center of the screen.
+  - **On GitHub Pages** (https://aduan48.github.io/audio-reactive/) the song shows too, as long as `./start.sh` is running on your Mac: the hosted page asks `server.py` at `http://127.0.0.1:8000`. Chrome may ask once to allow the site to access devices on your local network: click Allow. `server.py` only answers your own Pages site (`ALLOWED_ORIGINS` at the top), so other websites can't see what you're playing.
   - Music playing in a browser tab (YouTube etc.) isn't identified. Doing that would need an audio-fingerprinting service like AudD or ACRCloud (paid API key, sends audio clips to their servers).
 - **Analytics** (bottom left): mood, live levels and an estimated BPM.
 - **To do** (right): type a task and press Enter. Click the circle to tick it off, click the text to edit it, hover and click × to delete. Saved in the browser, so it survives reloads.

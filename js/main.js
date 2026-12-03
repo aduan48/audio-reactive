@@ -102,7 +102,6 @@ async function start(source) {
     tick();
     setInterval(tick, 1000);
     pollNowPlaying();
-    setInterval(pollNowPlaying, 3000);
     toggleFullscreen(); // may be blocked if the picker took too long; press F then
     run(uniforms, audio, vibe);
   } catch (err) {
@@ -132,16 +131,31 @@ let song = null, songAt = 0; // last answer from the server, and when it came
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+// Served by server.py: ask it directly. Anywhere else (GitHub Pages): ask server.py on this Mac,
+// if it's running. 127.0.0.1 rather than "localhost" because server.py only listens on IPv4.
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+const NOW_PLAYING_URL = LOCAL ? '/nowplaying' : 'http://127.0.0.1:8000/nowplaying';
+
 async function pollNowPlaying() {
+  const ok = await checkNowPlaying();
+  setTimeout(pollNowPlaying, ok ? 3000 : 15000); // server not running: check back less often
+}
+
+async function checkNowPlaying() {
+  let ok = true;
   try {
-    const res = await fetch('/nowplaying');
-    song = res.ok ? await res.json() : null; // 404 when served without server.py: just no song info
-    songAt = performance.now();
-  } catch { return; } // server stopped: keep what's shown
+    const res = await fetch(NOW_PLAYING_URL);
+    ok = res.ok;
+    song = ok ? await res.json() : null; // 404 from a plain static server: just no song info
+  } catch {
+    ok = false; // server.py isn't running (or the browser blocked asking it)
+    song = null;
+  }
+  songAt = performance.now();
 
   $('np').hidden = !song;
   const key = song ? `${song.title}|${song.artist}` : '';
-  if (!song || key === songKey) { songKey = key; return; }
+  if (!song || key === songKey) { songKey = key; return ok; }
   songKey = key;
   $('np-title').textContent = song.title;
   $('np-artist').textContent = song.artist;
@@ -155,6 +169,7 @@ async function pollNowPlaying() {
   intro.classList.remove('show');
   void intro.offsetWidth;
   intro.classList.add('show');
+  return ok;
 }
 
 // ---------- Clock + song progress, once a second ----------
