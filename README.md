@@ -10,9 +10,9 @@ Plain HTML, JS and GLSL. Nothing to install and no build step.
 ./start.sh
 ```
 
-This starts a small local server at http://localhost:8000 and opens it in your browser. **Use Google Chrome** for the best audio-capture support. Press `Ctrl+C` in the terminal to stop it.
+This starts a small local server (`server.py`) at http://localhost:8000 and opens it in your browser. **Use Google Chrome** for the best audio-capture support. Press `Ctrl+C` in the terminal to stop it.
 
-(If you'd rather do it by hand: `python3 -m http.server 8000`, then open http://localhost:8000. Opening `index.html` directly won't work, because browsers block audio capture and JS modules on `file://` pages.)
+(If you'd rather do it by hand: `python3 server.py`, then open http://localhost:8000. Any static server also works, just without the song info. Opening `index.html` directly won't work, because browsers block audio capture and JS modules on `file://` pages.)
 
 ## Getting your Mac's audio in
 
@@ -38,8 +38,15 @@ Browsers can't listen to system audio without your permission, so there are two 
 | Key | Action |
 |-----|--------|
 | `F` or double-click | Toggle fullscreen (takes over the whole display) |
-| `H` | Show/hide the song analytics card (bottom left) |
+| `H` | Show/hide the widgets (clock, song, analytics) |
 | `↑` / `↓` | Sensitivity up/down, if visuals are too calm or always maxed out |
+
+## Widgets
+
+- **Clock** (top left): time and date.
+- **Song** (top right): title, artist, album, artwork and a progress bar for whatever the **Spotify** or **Apple Music** app is playing. `server.py` asks macOS directly (AppleScript), so there's no API key and nothing is sent anywhere. The only exception is an artwork lookup on Apple's public iTunes Search for Apple Music tracks. The first time, macOS asks whether Terminal may control Spotify/Music: click OK. When a new song starts, its title fades in at the center of the screen.
+  - Music playing in a browser tab (YouTube etc.) isn't identified. Doing that would need an audio-fingerprinting service like AudD or ACRCloud (paid API key, sends audio clips to their servers).
+- **Analytics** (bottom left): mood, live levels and an estimated BPM.
 
 ## How the "vibe" works
 
@@ -59,16 +66,17 @@ Those choose a mood, and the palette fades to that mood's colors over about 2 se
 | hype | loud and lots of beats | red / gold |
 | bright | loud and treble-heavy | teal / lime |
 
-The look is a calm mesh gradient: large soft fields of color that drift and melt into each other, like light through frosted glass. The music only makes it breathe. Bass swells the color fields, beats bloom soft light, mids stir the flow, and treble lifts a sheen across the top. Moods switch only after holding for 2 seconds, and colors glide over several seconds. The analytics card in the bottom left shows the mood, live levels and an estimated BPM.
+The look is like gazing into a dark ocean at night: far below a slow spiral galaxy turns (nebula and twinkling stars), soft mood-colored gradients drift above it, and glowing orbs of energy wander about, all seen through a moving water surface with faint caustic light. The music makes it breathe: bass swells the orbs, beats flare them, mids stir the water, and treble makes the stars twinkle. Moods switch only after holding for 2 seconds, and colors glide over several seconds. The analytics card in the bottom left shows the mood, live levels and an estimated BPM.
 
 **Tuning:** the thresholds are at the top of `js/vibe.js` (`QUIET_ENERGY`, `HYPE_ENERGY`, `HYPE_BEATS`, `BRIGHT`). Play a song and watch the analytics card (a full bar = 1.0), then adjust. Palettes are in `MOODS` in the same file.
 
 ## Files
 
 ```
-index.html           page layout: canvas, start screen, analytics card
+index.html           page layout: canvas, start screen, widgets
 style.css            styling
 start.sh             starts the local server and opens the browser
+server.py            local server + /nowplaying (Spotify / Apple Music song info)
 js/main.js           WebGL setup, buttons, keyboard, frame loop
 js/audio.js          audio capture (screen/tab share or input device) -> frequency data
 js/vibe.js           bands, beat detection, mood + color palette

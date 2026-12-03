@@ -63,7 +63,11 @@ function toggleFullscreen() {
 
 addEventListener('keydown', (e) => {
   if (e.key === 'f' || e.key === 'F') toggleFullscreen();
-  if (e.key === 'h' || e.key === 'H') hud.hidden = !hud.hidden;
+  if (e.key === 'h' || e.key === 'H') { // all widgets at once, for a clean screen
+    hud.hidden = !hud.hidden;
+    $('clock').hidden = hud.hidden;
+    $('np').hidden = hud.hidden || !songKey;
+  }
   if (e.key === 'ArrowUp') sensitivity = Math.min(4, sensitivity + 0.1);
   if (e.key === 'ArrowDown') sensitivity = Math.max(0.2, sensitivity - 0.1);
 });
@@ -81,6 +85,11 @@ async function start(source) {
     startScreen.style.display = 'none';
     resize();
     hud.hidden = false;
+    $('clock').hidden = false;
+    tick();
+    setInterval(tick, 1000);
+    pollNowPlaying();
+    setInterval(pollNowPlaying, 3000);
     toggleFullscreen(); // may be blocked if the picker took too long; press F then
     run(uniforms, audio, vibe);
   } catch (err) {
@@ -102,6 +111,52 @@ function updateHud(s) {
   for (const [k, el] of meters) el.style.width = `${Math.round(Math.min(1, s[k]) * 100)}%`;
   $('hud-bpm').textContent = s.beatRate > 0 ? `~${Math.round(s.beatRate * 60)} BPM` : '— BPM';
   $('hud-sens').textContent = `Sensitivity ${sensitivity.toFixed(1)}`;
+}
+
+// ---------- Now playing (Spotify / Apple Music, read by server.py) ----------
+let songKey = '';
+let song = null, songAt = 0; // last answer from the server, and when it came
+
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+async function pollNowPlaying() {
+  try {
+    const res = await fetch('/nowplaying');
+    song = res.ok ? await res.json() : null; // 404 when served without server.py: just no song info
+    songAt = performance.now();
+  } catch { return; } // server stopped: keep what's shown
+
+  $('np').hidden = !song || hud.hidden; // H hides it too
+  const key = song ? `${song.title}|${song.artist}` : '';
+  if (!song || key === songKey) { songKey = key; return; }
+  songKey = key;
+  $('np-title').textContent = song.title;
+  $('np-artist').textContent = song.artist;
+  $('np-album').textContent = song.album;
+  $('np-art').src = song.artwork || '';
+
+  // New song: fade its title in at the center. Re-adding the class restarts the animation.
+  const intro = $('np-intro');
+  $('np-intro-title').textContent = song.title;
+  $('np-intro-artist').textContent = song.artist;
+  intro.classList.remove('show');
+  void intro.offsetWidth;
+  intro.classList.add('show');
+}
+
+// ---------- Clock + song progress, once a second ----------
+function tick() {
+  const now = new Date();
+  $('clock-time').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  $('clock-date').textContent = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+
+  if (song && song.duration) {
+    // Between polls, count forward from the last known position.
+    const pos = Math.min(song.duration, (song.position || 0) + (performance.now() - songAt) / 1000);
+    $('np-bar').style.width = `${(pos / song.duration) * 100}%`;
+    $('np-pos').textContent = clock(pos);
+    $('np-dur').textContent = clock(song.duration);
+  }
 }
 
 // ---------- Frame loop ----------

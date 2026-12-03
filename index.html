@@ -25,7 +25,24 @@
   </div>
 
   <!-- Song analytics card, bottom left. Toggle with H. Filled in by js/main.js -->
-  <div id="hud" hidden>
+  <!-- Song title that fades in at the center whenever a new song starts -->
+  <div id="np-intro"><div id="np-intro-title"></div><div id="np-intro-artist"></div></div>
+
+  <!-- Clock, top left -->
+  <div id="clock" class="glass" hidden><div id="clock-time"></div><div id="clock-date"></div></div>
+
+  <!-- Song window, top right (Spotify / Apple Music via server.py) -->
+  <div id="np" class="glass" hidden>
+    <img id="np-art" alt="">
+    <div class="np-text">
+      <div id="np-title"></div>
+      <div id="np-artist"></div>
+      <div id="np-album"></div>
+    </div>
+    <div class="np-progress"><b><i id="np-bar"></i></b><span id="np-pos">0:00</span><span id="np-dur">0:00</span></div>
+  </div>
+
+  <div id="hud" class="glass" hidden>
     <div class="hud-mood"><span id="hud-swatch"></span><span id="hud-mood">chill</span></div>
     <div class="hud-row"><span>Energy</span><b><i id="m-energy"></i></b></div>
     <div class="hud-row"><span>Bass</span><b><i id="m-bass"></i></b></div>
