@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audio Reactive</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The visuals are drawn here by js/main.js + shaders/visual.frag -->
+  <canvas id="canvas"></canvas>
+
+  <!-- Start screen: browsers only allow audio capture after a click -->
+  <div id="start">
+    <h1>Audio Reactive</h1>
+    <p>Pick where the sound comes from:</p>
+    <button id="btn-system">🖥️ Share screen / tab audio</button>
+    <button id="btn-input">🎙️ Audio input (BlackHole or mic)</button>
+    <p class="hint">
+      For "share", tick <b>Share system audio</b> (or <b>Share tab audio</b>) in the picker.<br>
+      See README.md if you hear music but nothing moves.
+    </p>
+    <p id="error"></p>
+  </div>
+
+  <!-- Song analytics card, bottom left. Toggle with H. Filled in by js/main.js -->
+  <div id="hud" hidden>
+    <div class="hud-mood"><span id="hud-swatch"></span><span id="hud-mood">chill</span></div>
+    <div class="hud-row"><span>Energy</span><b><i id="m-energy"></i></b></div>
+    <div class="hud-row"><span>Bass</span><b><i id="m-bass"></i></b></div>
+    <div class="hud-row"><span>Mid</span><b><i id="m-mid"></i></b></div>
+    <div class="hud-row"><span>Treble</span><b><i id="m-treble"></i></b></div>
+    <div class="hud-row"><span>Brightness</span><b><i id="m-brightness"></i></b></div>
+    <div class="hud-foot"><span id="hud-bpm">— BPM</span><span id="hud-sens">Sensitivity 1.0</span></div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
