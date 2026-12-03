@@ -66,7 +66,7 @@ Those choose a mood, and the palette fades to that mood's colors over about 2 se
 | hype | loud and lots of beats | red / gold |
 | bright | loud and treble-heavy | teal / lime |
 
-The look is like gazing into a dark ocean at night: far below a slow spiral galaxy turns (nebula and twinkling stars), soft mood-colored gradients drift above it, and glowing orbs of energy wander about, all seen through a moving water surface with faint caustic light. The music makes it breathe: bass swells the orbs, beats flare them, mids stir the water, and treble makes the stars twinkle. Moods switch only after holding for 2 seconds, and colors glide over several seconds. The analytics card in the bottom left shows the mood, live levels and an estimated BPM.
+The look is like gazing into a dark ocean at night: a slowly shifting background gradient, twinkling stars, a slit-scan light corridor (inspired by the Stargate sequence in *2001: A Space Odyssey*) rushing toward the horizon, and a few giant glows of mood-colored light drifting beneath the surface, all seen through moving water with faint caustic light. The music makes it breathe: bass swells the giants, beats flare them and the light corridor, mids stir the water, and treble makes the stars twinkle. Overall brightness is `EXPOSURE` in `shaders/visual.frag`. Moods switch only after holding for 2 seconds, and colors glide over several seconds. The analytics card in the bottom left shows the mood, live levels and an estimated BPM.
 
 **Tuning:** the thresholds are at the top of `js/vibe.js` (`QUIET_ENERGY`, `HYPE_ENERGY`, `HYPE_BEATS`, `BRIGHT`). Play a song and watch the analytics card (a full bar = 1.0), then adjust. Palettes are in `MOODS` in the same file.
 

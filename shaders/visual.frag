@@ -1,8 +1,9 @@
 // Fragment shader: runs once per pixel, every frame.
-// Look: gazing into a dark ocean at night. Far below, a slow galaxy turns (nebula + stars);
-// above it soft mood gradients drift, and glowing orbs of colored energy wander about.
+// Look: gazing into a dark ocean at night under the stars, with a slit-scan light corridor
+// (after the Stargate sequence in 2001) rushing toward the horizon; soft mood gradients drift,
+// and a few giant glows of colored light move slowly beneath the surface.
 // Everything is seen through a moving water surface, which bends it and scatters faint caustic light.
-// Music makes it breathe: bass swells the orbs, beats flare them, mids stir the water, treble makes stars twinkle.
+// Music makes it breathe: bass swells the giants, beats flare them, mids stir the water, treble makes stars twinkle.
 precision highp float;
 
 uniform vec2  uRes;      // canvas size in pixels
@@ -64,7 +65,7 @@ float stars(vec2 p, float scale, float t) {
 // A soft round glow: bright Gaussian heart plus a wide halo that spills around it.
 vec3 glow(vec2 d, float size, vec3 color, float halo) {
   float dd = dot(d, d), s2 = size * size;
-  return color * (exp(-dd / s2) * 0.9 + s2 * 2.5 / (dd + s2 * 2.5) * halo);
+  return color * (exp(-dd / s2) * 0.7 + s2 * 2.0 / (dd + s2 * 2.0) * halo);
 }
 
 void main() {
@@ -77,17 +78,25 @@ void main() {
                    cos(uv.x * 6.0 - t * 0.8) + sin(uv.x * 3.7 + uv.y * 5.2 + t * 0.6));
   vec2 p = uv + wave * stir;
 
-  // ---- Deep below: a slow galaxy ----
-  float r = length(p);
-  float swirl = atan(p.y, p.x) + log(r + 0.05) * 2.2 - t * 0.04; // logarithmic spiral arms
-  vec2 sp = vec2(cos(swirl), sin(swirl)) * (r * 2.5 + 0.3);
-  float arms = 0.5 + 0.5 * sin(swirl * 2.0 + fbm(sp * 1.5) * 2.5);
-  float neb = fbm(sp * 2.0 + vec2(t * 0.02, 0.0)) * arms;
-  neb *= smoothstep(1.2, 0.0, r);                                // fades out toward the edges
+  // The dark ocean: a deep gradient whose direction and tint slowly shift.
+  float ga = t * 0.03;
+  float g = dot(uv, vec2(cos(ga), sin(ga))) + 0.5;               // 0..1 across the screen, rotating
+  vec3 deep = uColA * 0.35;
+  vec3 tint = mix(uColB, uColC, 0.5 + 0.5 * sin(t * 0.05)) * 0.22;
+  vec3 col = mix(deep, tint, smoothstep(-0.2, 1.1, g));
+  col += uColB * 0.08 * (0.5 + 0.5 * sin(uv.x * 1.7 - uv.y * 1.3 + t * 0.09)); // a second slow wave of color
 
-  vec3 col = uColA * 0.25;                                        // the dark ocean
-  col += mix(uColA, uColB, neb) * neb * 0.8;                    // nebula dust
-  col += mix(uColB, uColC, 0.5) * exp(-r * r * 18.0) * 0.25;     // galaxy core glow
+  // ---- Stargate corridor: slit-scan light streaking toward you on planes above and below ----
+  float ay = abs(p.y);
+  float z = 0.1 / max(ay, 0.015);                                 // depth along the plane
+  float x = p.x * z + sign(p.y) * 5.0;                            // the two planes get different patterns
+  float flow = z * 0.35 - t * 1.4;                                // patterns rush toward the viewer
+  float streak = smoothstep(0.5, 0.8, fbm(vec2(x * 6.0, flow * 0.2)));  // crisp lines along the motion
+  streak += 0.35 * smoothstep(0.45, 0.9, noise(vec2(x * 25.0, flow * 0.5))); // fine bright threads
+  vec3 gateCol = mix(uColB, uColC, fbm(vec2(x * 0.8 + 11.0, flow * 0.05)));
+  gateCol = mix(gateCol, vec3(1.0), 0.4 * smoothstep(0.55, 0.9, fbm(vec2(x * 9.0, flow * 0.6)) * streak * 0.5));
+  float gateFade = exp(-z * 0.35) * smoothstep(0.02, 0.12, ay);  // dissolves into the distance
+  col += gateCol * streak * gateFade * (0.6 + uEnergy * 0.5 + uBeat * 0.4);
 
   // Stars at two depths, drifting at different speeds (parallax).
   vec2 drift = vec2(t * 0.006, t * 0.003);
@@ -101,26 +110,30 @@ void main() {
   col += uColB * 0.3 * exp(-dot(v1, v1) * 3.0);
   col += uColC * 0.18 * exp(-dot(v2, v2) * 4.0);
 
-  // ---- Orbs of energy in the mood colors, wandering at different depths ----
+  // ---- Giants: a few huge glows of mood-colored light, drifting slowly beneath the surface ----
   vec3 light = mix(uColC, vec3(1.0), 0.4);
-  for (int i = 0; i < 7; i++) {
+  vec2 deepP = uv + wave * stir * 2.5;                           // deeper down, the water bends them more
+  for (int i = 0; i < 5; i++) {
     float fi = float(i);
-    float depth = 0.55 + 0.45 * hash(vec2(fi, 9.1));             // nearer orbs are bigger and brighter
-    vec2 c = vec2(sin(t * (0.11 + 0.03 * fi) + fi * 2.4) * 0.75,
-                  cos(t * (0.09 + 0.025 * fi) + fi * 1.3) * 0.38);
-    float pulse = 0.5 + 0.5 * sin(t * 2.0 + fi * 1.7);           // each orb breathes on its own phase
-    float size = depth * (0.03 + uBass * 0.025 * (0.5 + pulse) + uBeat * 0.02);
+    float depth = 0.6 + 0.4 * hash(vec2(fi, 9.1));               // nearer giants are bigger and brighter
+    vec2 c = vec2(sin(t * (0.04 + 0.012 * fi) + fi * 2.4) * 0.8,
+                  cos(t * (0.035 + 0.01 * fi) + fi * 1.3) * 0.4);
+    float pulse = 0.5 + 0.5 * sin(t * 0.8 + fi * 1.7);           // each one breathes on its own slow phase
+    float size = depth * 0.26 * (1.0 + uBass * 0.25 * (0.5 + pulse) + uBeat * 0.1);
     float k = mod(fi, 3.0);
     vec3 orb = k < 1.0 ? uColB : (k < 2.0 ? uColC : light);
-    col += glow(p - c, size, orb, 0.5 + uBeat * 0.3) * depth;
+    col += glow(deepP - c, size, orb, 0.12 + uBeat * 0.1) * depth * 0.75;
   }
 
   // ---- Light from the surface: faint caustics rippling over everything ----
   float cl = caustic(uv * 2.6 + vec2(t * 0.06, -t * 0.03), t * 0.3);
   col += light * cl * (0.05 + uBass * 0.05) * (0.3 + length(col));
 
-  // Soft tone curve (bright orbs stay creamy), deep vignette, and dither against banding.
-  col = col / (1.0 + col * 0.35) * 1.2;
+  // Exposure, then a soft tone curve so bright spots roll off gently instead of blowing out.
+  const float EXPOSURE = 0.6; // overall brightness: raise or lower to taste
+  col *= EXPOSURE;
+  col = col / (1.0 + col * 0.6) * 1.1;
+  col = max(mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, 1.35), 0.0); // richer color, less grey
   col *= 1.0 - 0.9 * dot(uv, uv);
   col += (hash(gl_FragCoord.xy + fract(t) * 61.0) - 0.5) * (1.5 / 255.0);
 
