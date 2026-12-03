@@ -9,6 +9,7 @@ html, body {
 
 /* Canvas fills the whole window; JS matches its pixel size */
 #canvas {
+  cursor: none; /* the glowing orb is the cursor */
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -16,8 +17,10 @@ html, body {
   display: block;
 }
 
-/* Hide the cursor while fullscreen so nothing sits on top of the visuals */
+/* Hide the cursor while fullscreen so nothing sits on top of the visuals (except widgets you can use) */
 :fullscreen, :fullscreen * { cursor: none; }
+:fullscreen .interactive, :fullscreen .interactive * { cursor: auto; }
+:fullscreen .interactive button { cursor: pointer; }
 
 #start {
   position: fixed;
@@ -60,7 +63,130 @@ html, body {
   pointer-events: none;
   transition: opacity 0.6s ease;
 }
-.glass[hidden] { display: none; }
+/* !important: each widget sets its own display (grid etc.), which would otherwise win */
+.glass[hidden], body.widgets-off .glass { display: none !important; }
+.glass.interactive { pointer-events: auto; }
+
+.widget-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+.glass button {
+  font: inherit;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 6px 16px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.glass button:hover { background: rgba(255, 255, 255, 0.22); }
+.glass button.link {
+  background: none;
+  border: none;
+  padding: 6px 4px;
+  color: rgba(255, 255, 255, 0.55);
+}
+.glass button.link:hover { color: #fff; }
+.glass button:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+#todo-input:focus { border-top-color: rgba(255, 255, 255, 0.55); }
+
+/* To-do list, right side under the song window */
+#todo {
+  right: 28px;
+  top: 192px;
+  width: 300px;
+  padding: 14px 16px 12px;
+  font-size: 13px;
+}
+#todo-list {
+  list-style: none;
+  margin: 10px 0 6px;
+  padding: 0;
+  max-height: 34vh;
+  overflow-y: auto;
+}
+#todo-list li {
+  display: grid;
+  grid-template-columns: 18px 1fr 18px;
+  gap: 10px;
+  align-items: start;
+  padding: 6px 0;
+}
+.glass .todo-check {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  background: none;
+}
+#todo-list li.done .todo-check { background: rgba(255, 255, 255, 0.85); border-color: transparent; }
+.todo-text { outline: none; line-height: 1.35; word-break: break-word; }
+.todo-text:focus { border-bottom: 1px solid rgba(255, 255, 255, 0.4); }
+#todo-list li.done .todo-text { color: rgba(255, 255, 255, 0.4); text-decoration: line-through; }
+.glass .todo-del {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 16px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.35);
+  opacity: 0;
+}
+#todo-list li:hover .todo-del, .todo-del:focus-visible { opacity: 1; }
+#todo-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 0;
+  font: inherit;
+  color: #fff;
+  background: none;
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  outline: none;
+}
+#todo-input::placeholder { color: rgba(255, 255, 255, 0.4); }
+#todo-clear { font-size: 11px; }
+
+/* Pomodoro, bottom right */
+#pomodoro {
+  right: 28px;
+  bottom: 28px;
+  width: 240px;
+  padding: 16px 20px 14px;
+}
+#pomo-time {
+  margin: 10px 0 12px;
+  font-size: 52px;
+  font-weight: 200;
+  letter-spacing: -1px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.pomo-track {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+#pomo-bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: rgba(255, 255, 255, 0.85);
+  transition: width 0.25s linear;
+}
+#pomodoro.on-break #pomo-bar { background: rgba(160, 255, 220, 0.85); }
+.pomo-buttons { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
 
 #clock {
   left: 28px;

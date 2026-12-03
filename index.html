@@ -24,7 +24,6 @@
     <p id="error"></p>
   </div>
 
-  <!-- Song analytics card, bottom left. Toggle with H. Filled in by js/main.js -->
   <!-- Song title that fades in at the center whenever a new song starts -->
   <div id="np-intro"><div id="np-intro-title"></div><div id="np-intro-artist"></div></div>
 
@@ -42,6 +41,27 @@
     <div class="np-progress"><b><i id="np-bar"></i></b><span id="np-pos">0:00</span><span id="np-dur">0:00</span></div>
   </div>
 
+  <!-- To-do list, right side (js/study.js) -->
+  <div id="todo" class="glass interactive" hidden>
+    <div class="widget-head"><span>To do</span><span id="todo-count"></span></div>
+    <ul id="todo-list"></ul>
+    <form id="todo-form"><input id="todo-input" placeholder="Add a task…" autocomplete="off"></form>
+    <button id="todo-clear" class="link" hidden>Clear done</button>
+  </div>
+
+  <!-- Pomodoro timer, bottom right (js/study.js) -->
+  <div id="pomodoro" class="glass interactive" hidden>
+    <div class="widget-head"><span id="pomo-mode">Focus</span><span>Pomodoro</span></div>
+    <div id="pomo-time">25:00</div>
+    <b class="pomo-track"><i id="pomo-bar"></i></b>
+    <div class="pomo-buttons">
+      <button id="pomo-toggle">Start</button>
+      <button id="pomo-reset" class="link">Reset</button>
+      <button id="pomo-skip" class="link">Skip</button>
+    </div>
+  </div>
+
+  <!-- Song analytics card, bottom left -->
   <div id="hud" class="glass" hidden>
     <div class="hud-mood"><span id="hud-swatch"></span><span id="hud-mood">chill</span></div>
     <div class="hud-row"><span>Energy</span><b><i id="m-energy"></i></b></div>

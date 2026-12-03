@@ -57,6 +57,7 @@ export function createVibe(sampleRate, binCount) {
   const state = {
     bass: 0, mid: 0, treble: 0, // 0..1, smoothed
     beat: 0,                    // jumps to 1 on a beat, then fades
+    swell: 0, breath: 0,        // very slow bass and beat, so the visuals breathe
     energy: 0, brightness: 0, beatRate: 0, // slow stats behind the mood
     mood: 'chill',
     colors: MOODS.chill.map((c) => [...c]),
@@ -84,6 +85,10 @@ export function createVibe(sampleRate, binCount) {
       state.beat = 1;
     }
     state.beat = approach(state.beat, 0, dt, 0.5);
+
+    // Breathing versions for the visuals: they rise and fall over a second or two instead of pulsing.
+    state.swell = approach(state.swell, bass, dt, 1.5);
+    state.breath = approach(state.breath, state.beat, dt, 1.2);
     while (beatTimes.length && time - beatTimes[0] > 6) beatTimes.shift();
 
     // Slow stats (several seconds), so the mood follows song sections, not single drum hits.

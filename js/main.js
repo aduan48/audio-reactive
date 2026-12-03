@@ -1,6 +1,7 @@
 // Entry point: WebGL setup, the start buttons, keyboard controls and the per-frame loop.
 import { startAudio } from './audio.js';
 import { createVibe } from './vibe.js';
+import { initStudy } from './study.js';
 
 const canvas = document.getElementById('canvas');
 const startScreen = document.getElementById('start');
@@ -41,7 +42,7 @@ async function createProgram() {
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
   // Look up every uniform once: u.uBass, u.uColA, ...
-  const names = ['uRes', 'uTime', 'uBass', 'uMid', 'uTreble', 'uEnergy', 'uBeat', 'uColA', 'uColB', 'uColC'];
+  const names = ['uRes', 'uTime', 'uBass', 'uMid', 'uTreble', 'uEnergy', 'uBeat', 'uColA', 'uColB', 'uColC', 'uTrail', 'uCursor', 'uPush'];
   return Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(program, n)]));
 }
 
@@ -62,16 +63,25 @@ function toggleFullscreen() {
 }
 
 addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input, [contenteditable]')) return; // typing a task, not a shortcut
   if (e.key === 'f' || e.key === 'F') toggleFullscreen();
-  if (e.key === 'h' || e.key === 'H') { // all widgets at once, for a clean screen
-    hud.hidden = !hud.hidden;
-    $('clock').hidden = hud.hidden;
-    $('np').hidden = hud.hidden || !songKey;
-  }
+  if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('widgets-off'); // clean screen
   if (e.key === 'ArrowUp') sensitivity = Math.min(4, sensitivity + 0.1);
   if (e.key === 'ArrowDown') sensitivity = Math.max(0.2, sensitivity - 0.1);
 });
 canvas.addEventListener('dblclick', toggleFullscreen);
+
+// ---------- Mouse orb ----------
+// Mouse in the shader's coordinates: (0,0) at the center, y up, 1 unit = screen height.
+const mouse = { x: 0, y: 0, seen: 0, dragging: false };
+addEventListener('pointermove', (e) => {
+  mouse.x = (e.clientX - innerWidth / 2) / innerHeight;
+  mouse.y = (innerHeight / 2 - e.clientY) / innerHeight;
+  mouse.seen = performance.now();
+});
+canvas.addEventListener('pointerdown', () => { mouse.dragging = true; });
+addEventListener('pointerup', () => { mouse.dragging = false; });
+document.addEventListener('pointerleave', () => { mouse.seen = 0; });
 addEventListener('resize', resize);
 
 // ---------- Start ----------
@@ -86,6 +96,9 @@ async function start(source) {
     resize();
     hud.hidden = false;
     $('clock').hidden = false;
+    $('todo').hidden = false;
+    $('pomodoro').hidden = false;
+    initStudy();
     tick();
     setInterval(tick, 1000);
     pollNowPlaying();
@@ -126,7 +139,7 @@ async function pollNowPlaying() {
     songAt = performance.now();
   } catch { return; } // server stopped: keep what's shown
 
-  $('np').hidden = !song || hud.hidden; // H hides it too
+  $('np').hidden = !song;
   const key = song ? `${song.title}|${song.artist}` : '';
   if (!song || key === songKey) { songKey = key; return; }
   songKey = key;
@@ -162,6 +175,8 @@ function tick() {
 // ---------- Frame loop ----------
 function run(u, audio, vibe) {
   let last = performance.now();
+  const trail = new Float32Array(16); // 8 points: the orb, then each point chasing the one before it
+  let cursor = 0, push = 0;
   let lastHud = 0;
 
   function frame(now) {
@@ -171,14 +186,28 @@ function run(u, audio, vibe) {
 
     gl.uniform2f(u.uRes, canvas.width, canvas.height);
     gl.uniform1f(u.uTime, s.phase);
-    gl.uniform1f(u.uBass, s.bass);
+    gl.uniform1f(u.uBass, s.swell);   // the visuals get the slow, breathing versions
     gl.uniform1f(u.uMid, s.mid);
     gl.uniform1f(u.uTreble, s.treble);
     gl.uniform1f(u.uEnergy, s.energy);
-    gl.uniform1f(u.uBeat, s.beat);
+    gl.uniform1f(u.uBeat, s.breath);
     gl.uniform3fv(u.uColA, s.colors[0]);
     gl.uniform3fv(u.uColB, s.colors[1]);
     gl.uniform3fv(u.uColC, s.colors[2]);
+
+    // The orb floats after the mouse; each trail point lags behind the one before, so the trail flows.
+    for (let i = 0; i < 8; i++) {
+      const [tx, ty] = i === 0 ? [mouse.x, mouse.y] : [trail[i * 2 - 2], trail[i * 2 - 1]];
+      const k = 1 - Math.exp(-dt / (i === 0 ? 0.06 : 0.11));
+      trail[i * 2] += (tx - trail[i * 2]) * k;
+      trail[i * 2 + 1] += (ty - trail[i * 2 + 1]) * k;
+    }
+    const active = now - mouse.seen < 4000; // fades away after 4 s without moving
+    cursor += ((active ? 1 : 0) - cursor) * (1 - Math.exp(-dt / 0.4));
+    push += ((mouse.dragging ? 1 : 0) - push) * (1 - Math.exp(-dt / (mouse.dragging ? 0.25 : 1.5))); // stars drift back slowly
+    gl.uniform2fv(u.uTrail, trail);
+    gl.uniform1f(u.uCursor, cursor);
+    gl.uniform1f(u.uPush, push);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     if (!hud.hidden && now - lastHud > 100) { lastHud = now; updateHud(s); } // 10x/s is plenty for text

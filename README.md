@@ -38,7 +38,8 @@ Browsers can't listen to system audio without your permission, so there are two 
 | Key | Action |
 |-----|--------|
 | `F` or double-click | Toggle fullscreen (takes over the whole display) |
-| `H` | Show/hide the widgets (clock, song, analytics) |
+| `H` | Show/hide all widgets, for a clean screen |
+| Mouse | A glowing orb with a trail follows it; click and drag to part the stars |
 | `↑` / `↓` | Sensitivity up/down, if visuals are too calm or always maxed out |
 
 ## Widgets
@@ -47,6 +48,8 @@ Browsers can't listen to system audio without your permission, so there are two 
 - **Song** (top right): title, artist, album, artwork and a progress bar for whatever the **Spotify** or **Apple Music** app is playing. `server.py` asks macOS directly (AppleScript), so there's no API key and nothing is sent anywhere. The only exception is an artwork lookup on Apple's public iTunes Search for Apple Music tracks. The first time, macOS asks whether Terminal may control Spotify/Music: click OK. When a new song starts, its title fades in at the center of the screen.
   - Music playing in a browser tab (YouTube etc.) isn't identified. Doing that would need an audio-fingerprinting service like AudD or ACRCloud (paid API key, sends audio clips to their servers).
 - **Analytics** (bottom left): mood, live levels and an estimated BPM.
+- **To do** (right): type a task and press Enter. Click the circle to tick it off, click the text to edit it, hover and click × to delete. Saved in the browser, so it survives reloads.
+- **Pomodoro** (bottom right): 25 min focus, 5 min break, and a 15 min break after every 4th round. A soft chime plays when time's up. It keeps counting across reloads.
 
 ## How the "vibe" works
 
@@ -66,7 +69,7 @@ Those choose a mood, and the palette fades to that mood's colors over about 2 se
 | hype | loud and lots of beats | red / gold |
 | bright | loud and treble-heavy | teal / lime |
 
-The look is like gazing into a dark ocean at night: a slowly shifting background gradient, twinkling stars, a slit-scan light corridor (inspired by the Stargate sequence in *2001: A Space Odyssey*) rushing toward the horizon, and a few giant glows of mood-colored light drifting beneath the surface, all seen through moving water with faint caustic light. The music makes it breathe: bass swells the giants, beats flare them and the light corridor, mids stir the water, and treble makes the stars twinkle. Overall brightness is `EXPOSURE` in `shaders/visual.frag`. Moods switch only after holding for 2 seconds, and colors glide over several seconds. The analytics card in the bottom left shows the mood, live levels and an estimated BPM.
+The look is like gazing into a dark ocean at night: a slowly shifting background gradient, twinkling stars, a slit-scan light corridor (inspired by the Stargate sequence in *2001: A Space Odyssey*) rushing toward a glowing horizon, giant glows of mood-colored light drifting beneath the surface, and motes of light floating up, all seen through moving water with faint caustic light. Every so often an iridescent orb glides across beneath the surface. The music makes it breathe rather than pulse: the visuals use slow versions of the bass and beat that rise and fall over a second or two. Mids stir the water, and treble makes the stars twinkle. Overall brightness is `EXPOSURE` in `shaders/visual.frag`. Moods switch only after holding for 2 seconds, and colors glide over several seconds. The analytics card in the bottom left shows the mood, live levels and an estimated BPM.
 
 **Tuning:** the thresholds are at the top of `js/vibe.js` (`QUIET_ENERGY`, `HYPE_ENERGY`, `HYPE_BEATS`, `BRIGHT`). Play a song and watch the analytics card (a full bar = 1.0), then adjust. Palettes are in `MOODS` in the same file.
 
@@ -80,6 +83,7 @@ server.py            local server + /nowplaying (Spotify / Apple Music song info
 js/main.js           WebGL setup, buttons, keyboard, frame loop
 js/audio.js          audio capture (screen/tab share or input device) -> frequency data
 js/vibe.js           bands, beat detection, mood + color palette
+js/study.js          to-do list and Pomodoro timer
 shaders/visual.frag  the visuals (GLSL fragment shader, runs per pixel)
 test/vibe.test.mjs   self-check for the mood logic: node test/vibe.test.mjs
 ```
