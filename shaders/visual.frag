@@ -168,22 +168,29 @@ void main() {
   float near = motes((deepP - part) * 0.9 - 5.0, 5.0, t * 0.5, 0.06, 0.08);
   col += light * (far * 0.35 + near * 0.18) * (0.7 + uTreble * 0.6);
 
-  // ---- A visitor: every so often a bright, iridescent orb glides across beneath the surface ----
-  float trip = t / 14.0;                                           // one possible crossing per 14 time units
-  float tripId = floor(trip);
-  float along = fract(trip);
-  if (hash(vec2(tripId, 3.7)) < 0.55) {                            // only some windows get a visitor: sporadic
-    float dir = hash(vec2(tripId, 8.1)) < 0.5 ? 1.0 : -1.0;        // left-to-right or right-to-left
-    float y0 = (hash(vec2(tripId, 1.9)) - 0.5) * 0.6;
+  // ---- Visitors: colorful orbs gliding across beneath the surface, at random times ----
+  // Five independent streams with different timings; each crossing gets its own color, size and path.
+  for (int lane = 0; lane < 5; lane++) {
+    float fl = float(lane);
+    float period = 9.0 + fl * 3.7;                                 // time units per possible crossing
+    float trip = (t + fl * 5.3) / period;
+    float id = floor(trip) + fl * 101.0;
+    float along = fract(trip);
+    if (hash(vec2(id, 3.7)) > 0.7) continue;                       // some windows stay empty: sporadic
+    float dir = hash(vec2(id, 8.1)) < 0.5 ? 1.0 : -1.0;            // left-to-right or right-to-left
+    float y0 = (hash(vec2(id, 1.9)) - 0.5) * 0.8;                  // enter here...
+    float y1 = (hash(vec2(id, 4.4)) - 0.5) * 0.8;                  // ...leave there: diagonal paths
+    float size = 0.05 + 0.05 * hash(vec2(id, 6.6));
     float fade = smoothstep(0.0, 0.15, along) * smoothstep(1.0, 0.85, along);
-    vec3 iri = 0.6 + 0.4 * cos(6.2832 * (along * 0.8 + vec3(0.0, 0.33, 0.67))); // shifting rainbow sheen
-    vec3 vcol = mix(uColC, iri, 0.7) * 1.6;
+    float hue = hash(vec2(id, 2.2));                               // a random color per orb...
+    vec3 iri = 0.5 + 0.5 * cos(6.2832 * (hue + along * 0.5 + vec3(0.0, 0.33, 0.67))); // ...that shimmers as it goes
+    vec3 vcol = mix(uColC, iri, 0.9) * 1.7;
     for (int j = 0; j < 6; j++) {                                  // the orb plus a fading trail of light
       float back = float(j) * 0.025;
       float a = along - back;
-      vec2 vp = vec2(dir * (a * 2.6 - 1.3), y0 + sin(a * 4.0 + tripId) * 0.08);
+      vec2 vp = vec2(dir * (a * 2.6 - 1.3), mix(y0, y1, a) + sin(a * 4.0 + id) * 0.06);
       float trail = 1.0 - float(j) / 6.0;
-      col += glow(deepP - vp, 0.085 * (1.0 - back * 4.0), vcol, 0.3) * fade * trail * trail * (j == 0 ? 1.0 : 0.45);
+      col += glow(deepP - vp, size * (1.0 - back * 4.0), vcol, 0.3) * fade * trail * trail * (j == 0 ? 1.0 : 0.45);
     }
   }
 
